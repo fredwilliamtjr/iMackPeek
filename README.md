@@ -3,7 +3,7 @@
 
   <h1>iMackPeek</h1>
 
-  <p><strong>Leve as configurações do Finder de um Mac para o outro — pelo iCloud Drive, Google Drive ou OneDrive.</strong></p>
+  <p><strong>Leve as configurações do Finder entre Macs e sincronize os favoritos dos navegadores neste Mac.</strong></p>
   <p>Ajustou o Finder do jeito que gosta num Mac? Clique em <em>Salvar</em> nele e em <em>Aplicar</em> no outro. Barras, visualização, Mesa, avisos, barra lateral e etiquetas chegam iguais.</p>
 
   <p>
@@ -39,6 +39,7 @@ iMackPeek é um app de barra de menus que lê **só as chaves portáveis** das p
 - 🗑️ **Excluir sincronização** — apaga o arquivo salvo na nuvem, com confirmação; não mexe nas configurações locais
 - 🪶 **Discreto** — vive na barra de menus; o ícone só aparece no Dock enquanto a janela está aberta
 - 🚀 **Iniciar com o macOS** — opcional, pelo menu da barra
+- 🔖 **Favoritos entre navegadores** — Safari, Chrome, Canary e Firefox, com seleção de perfis, junção ou origem inicial e sincronização automática local
 
 ### O que é sincronizado
 
@@ -53,6 +54,41 @@ iMackPeek é um app de barra de menus que lê **só as chaves portáveis** das p
 | Rede | servidores salvos e recentes em "Conectar ao servidor" |
 
 **Não viaja (de propósito):** histórico de pastas, posições de ícones e janelas, IDs de conta iCloud e flags de migração.
+
+### Aba Favoritos (v0.4.0)
+
+Selecione pelo menos dois perfis. Na primeira sincronização, escolha **Juntar
+favoritos** ou **Escolher uma origem**, revise a prévia e aplique. A partir daí,
+o app acompanha inclusões, edições, movimentos, ordem e exclusões enquanto
+permanece aberto na barra de menus. **Pausar**, **Sincronizar agora** e
+**Reconfigurar** ficam disponíveis na própria aba.
+
+**Raiz com raiz:** a barra do Chrome/Canary, os Preferidos do Safari e a barra
+do Firefox correspondem diretamente. Os demais favoritos ficam nas raízes
+regulares dos navegadores. Pastas criadas pelo usuário são preservadas; não
+é criada uma pasta intermediária do iMackPeek. A junção inicial combina links
+iguais na mesma pasta; escolher origem preserva inclusive duplicatas existentes.
+
+- **Safari:** pode permanecer aberto. É necessário conceder **Acesso Total ao
+  Disco ao iMackPeek** para acessar os favoritos. A integração usa o formato
+  interno do Safari, não uma API pública estável.
+- **Chrome e Canary:** para receber alterações, use **Conectar Chrome/Canary**
+  na aba Favoritos e carregue a extensão local incluída no app. Ela usa a API
+  de favoritos do navegador, preservando o funcionamento do Google Sync.
+  Em perfis com raízes locais e da conta, as alterações são organizadas na
+  raiz sincronizada da conta, quando disponível. A extensão não lê páginas,
+  senhas ou histórico e se comunica apenas com o app local.
+- **Firefox:** recebe alterações quando estiver completamente fechado. O app
+  mantém o envio pendente até conseguir bloquear o perfil com segurança. A
+  escrita aceita somente a versão Places 88 validada; outras versões são
+  recusadas sem alterar o banco.
+
+Os favoritos têm estado e backups **locais**, independentes do serviço de
+nuvem escolhido na aba Finder. A sincronização própria dos navegadores, se
+estiver ativa, pode levar as alterações para seus outros dispositivos. **Abrir
+backups** mostra as cópias feitas antes das gravações. Falhas de um perfil não
+apagam os resultados dos demais, e conflitos interrompem a sincronização
+automática para revisão.
 
 ## 📦 Instalação
 
@@ -105,7 +141,9 @@ iMackPeek/
 | `WindowManager` / `DockPresence` | Janela criada sob demanda (início silencioso) e ícone no Dock só com a janela aberta |
 | `LaunchAtLogin` | Toggle de início automático via `SMAppService.mainApp` |
 
-O app é organizado em **abas de sincronização** (`AppMode`); a primeira é o Finder, e novas abas entram como novas receitas em `SystemPrefsCatalog`.
+O app é organizado em **abas de sincronização** (`AppMode`). Finder usa
+`SystemPrefsCatalog`; Favoritos usa o motor e os adaptadores em `Core/Bookmarks`,
+com uma conexão Native Messaging separada para Chrome/Canary.
 
 ## 🔨 Build a partir do código
 
@@ -136,6 +174,15 @@ xcodebuild -project iMackPeek.xcodeproj -scheme iMackPeek -configuration Release
 ./scripts/create_dmg.sh      # monta dist/iMackPeek.dmg com layout "arraste pra Applications"
 ```
 
+### Verificações de favoritos
+
+```bash
+swift test
+node --test Extensions/Chromium/tests/*.test.js
+```
+
+Os testes usam árvores e perfis descartáveis. Não alteram os favoritos reais.
+
 ### Regerar o ícone do app
 
 ```bash
@@ -162,6 +209,7 @@ swift scripts/generate_icon.swift Resources/Assets.xcassets/AppIcon.appiconset/ 
 - [x] Barras aplicadas ao vivo (caminho, status, lateral, abas)
 - [x] Informativo "O que é sincronizado?" e excluir sincronização
 - [x] Escolha do serviço de nuvem (iCloud Drive, Google Drive, OneDrive)
+- [x] Aba Favoritos: perfis, junção/origem, raízes diretas e sincronização local
 - [ ] Favoritos da barra lateral
 - [ ] Novas abas de sincronização (Dock, teclado, trackpad…)
 - [ ] Developer ID + notarização (distribuir sem aviso do Gatekeeper)
@@ -175,7 +223,7 @@ iMackPeek faz parte da família **Peek** — utilitários de barra de menu que "
 
 - [**iCloudPeek**](https://github.com/fredwilliamtjr/iCloudPeek) — o que o iCloud Drive está subindo/baixando em tempo real
 - [**iNetPeek**](https://github.com/fredwilliamtjr/iNetPeek) — failover automático entre Ethernet e Wi-Fi
-- **iMackPeek** — leva as configurações do Finder entre seus Macs
+- **iMackPeek** — leva configurações do Finder entre Macs e sincroniza favoritos dos navegadores
 
 ## 📄 Licença
 

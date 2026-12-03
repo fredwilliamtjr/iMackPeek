@@ -10,6 +10,7 @@ final class AppModel: ObservableObject {
     static let shared = AppModel()
 
     let finderSync = FinderSyncViewModel()
+    let bookmarks = BookmarksSyncViewModel()
 
     @Published var mode: AppMode = .finder
 

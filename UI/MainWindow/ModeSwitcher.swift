@@ -4,12 +4,14 @@ import SwiftUI
 /// criamos novas. A primeira é o Finder.
 enum AppMode: String, CaseIterable, Identifiable, Codable {
     case finder = "Finder"
+    case bookmarks = "Favoritos"
 
     var id: String { rawValue }
 
     var systemImage: String {
         switch self {
         case .finder: return "macwindow"
+        case .bookmarks: return "book"
         }
     }
 }
@@ -55,6 +57,8 @@ struct ContentRootView: View {
             switch app.mode {
             case .finder:
                 FinderSyncView(model: app.finderSync)
+            case .bookmarks:
+                BookmarksSyncView(model: app.bookmarks)
             }
         }
     }

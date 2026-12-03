@@ -9,6 +9,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // — ela é criada sob demanda pelo WindowManager. A presença no Dock é
         // dinâmica: aparece com a janela aberta, some quando fecha.
         Log.app.notice("iMackPeek iniciado")
+        Task { @MainActor in
+            await AppModel.shared.bookmarks.start()
+            if ProcessInfo.processInfo.arguments.contains("--show-bookmarks") {
+                AppModel.shared.mode = .bookmarks
+                WindowManager.shared.showMainWindow()
+            }
+        }
     }
 
     /// Mantém o app vivo na barra de menus mesmo sem janelas abertas.
