@@ -8,10 +8,8 @@ set -euo pipefail
 APP_NAME="iMackPeek"
 PROJECT="${APP_NAME}.xcodeproj"
 
-if [[ ! -d "$PROJECT" ]]; then
-    echo "→ gerando projeto com xcodegen"
-    xcodegen generate
-fi
+echo "→ gerando projeto com xcodegen"
+xcodegen generate
 
 echo "→ compilando Release UNIVERSAL (arm64 + x86_64)"
 DERIVED="$(mktemp -d)"

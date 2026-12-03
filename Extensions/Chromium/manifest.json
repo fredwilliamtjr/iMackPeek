@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "iMackPeek — Favoritos",
+  "description": "Sincroniza favoritos com o iMackPeek neste Mac.",
+  "version": "1.0.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvhyshopv4+LVNuX+yDNLRxnCOQUTom3DdL4G+9K8hsHCWhPtEEizBhOytpBW7vw4da1mkupUjQAYLCyNolzBW4u/yBilrXCd+Cyii7r4B5jSzjtJylz5w89GltppHfE4kQnr7iwfJ0Bc96K7wmr1TuHqIhM+FsDImmS8u6vftdlyIpkQ75QmWTfBBl2cNFR+9hoN+bw3rMgOtJXUagNv8Svqkx0FPILnaFnP77ONJRJixUgqpDYv7erMDFgiOMJLsbIVHxL509lP7BBOg57FTC1llCEVF2U7F7SCm+Z6vtmnplK5CEMmYAIm+AL0rbCnI42frlNB2LR/CMM1cboshwIDAQAB",
+  "permissions": [
+    "bookmarks",
+    "nativeMessaging",
+    "storage",
+    "alarms"
+  ],
+  "background": {
+    "service_worker": "service_worker.js"
+  },
+  "action": {
+    "default_title": "Favoritos do iMackPeek",
+    "default_popup": "popup.html"
+  },
+  "minimum_chrome_version": "120"
+}
