@@ -4,7 +4,8 @@
   <h1>iMackPeek</h1>
 
   <p><strong>Leve as configurações do Finder entre Macs e sincronize os favoritos dos navegadores neste Mac.</strong></p>
-  <p>Ajustou o Finder do jeito que gosta num Mac? Clique em <em>Salvar</em> nele e em <em>Aplicar</em> no outro. Barras, visualização, Mesa, avisos, barra lateral e etiquetas chegam iguais.</p>
+  <p>Ajustou o Finder do jeito que gosta num Mac? Clique em <em>Salvar</em> nele e em <em>Aplicar</em> no outro. Para os favoritos, escolha os navegadores e mantenha a mesma organização entre Safari, Chrome, Chrome Canary e Firefox.</p>
+  <p><a href="https://github.com/fredwilliamtjr/iMackPeek/releases/tag/v0.4.4"><strong>Baixar v0.4.4 para macOS</strong></a> · Apple Silicon e Intel</p>
 
   <p>
     <img src="https://img.shields.io/badge/macOS-13.0%2B-000000?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+">
@@ -22,13 +23,27 @@
 
 ---
 
+## 🆕 Novidades da v0.4.4
+
+- **Nova aba Favoritos:** escolha quais navegadores e perfis deste Mac participarão da sincronização.
+- **Duas opções para começar:** juntar os favoritos existentes ou escolher um perfil como origem inicial, com prévia antes de aplicar.
+- **Raiz com raiz:** mantém a barra, os demais favoritos e as pastas do usuário nas áreas correspondentes de cada navegador, sem criar uma pasta intermediária do iMackPeek.
+- **Ao iniciar e a cada 60 minutos:** com a sincronização automática ativada, o app sincroniza ao iniciar e repete em intervalos de uma hora. **Sincronizar agora** antecipa o próximo ciclo quando precisar.
+- **Ajuda para liberar o acesso:** aviso com instruções, abertura direta de **Acesso Total ao Disco**, localização do app no Finder e verificação da permissão.
+- **Janela ampliada:** Favoritos apresenta os controles sem rolagem; os cartões de salvar e aplicar do Finder aproveitam a altura disponível.
+- **Cópias locais antes das alterações:** backups dos favoritos disponíveis pelo botão **Abrir backups**.
+
 ## 🧭 O problema
 
 O macOS não sincroniza as preferências do Finder entre Macs. Cada máquina nova (ou formatada) começa com barra de caminho escondida, extensões ocultas, visualização em ícones, avisos ligados… e você refaz tudo à mão. Copiar o `com.apple.finder.plist` inteiro também não serve: ele carrega lixo da máquina de origem (histórico de pastas, caminhos `/Users/<você>/…`, posições de janelas e ícones, IDs de conta) que bagunça a outra máquina.
 
+Além disso, usar navegadores diferentes no mesmo Mac acaba criando coleções de favoritos separadas. A sincronização por conta de cada navegador não mantém, por si só, Safari, Chrome e Firefox com a mesma organização.
+
 ## ✨ A solução
 
 iMackPeek é um app de barra de menus que lê **só as chaves portáveis** das preferências do Finder, grava num arquivo dentro da pasta do seu serviço de nuvem e, no outro Mac, aplica essas chaves e faz o Finder relê-las — inclusive as barras da janela aberta, que o macOS não recarrega sozinho.
+
+A aba **Favoritos** sincroniza os perfis escolhidos na própria máquina, preservando pastas e raízes. Você decide como iniciar a coleção comum e pode revisar as alterações antes da primeira aplicação.
 
 ## 🎯 Features
 
@@ -55,7 +70,7 @@ iMackPeek é um app de barra de menus que lê **só as chaves portáveis** das p
 
 **Não viaja (de propósito):** histórico de pastas, posições de ícones e janelas, IDs de conta iCloud e flags de migração.
 
-### Aba Favoritos (v0.4.0)
+### Aba Favoritos (v0.4.4)
 
 Selecione pelo menos dois perfis. Na primeira sincronização, escolha **Juntar
 favoritos** ou **Escolher uma origem**, revise a prévia e aplique. A partir daí,
@@ -110,6 +125,8 @@ automática para revisão.
 
 ## ⚙️ Como usar
 
+### Finder: entre Macs
+
 1. Clique no ícone da barra de menus → **Abrir iMackPeek**
 2. Em **Sincronizar via**, escolha o serviço de nuvem — **o mesmo nos dois Macs**
 3. No Mac de origem, clique em **Salvar deste Mac**
@@ -117,7 +134,17 @@ automática para revisão.
 
 > A escolha do serviço é guardada em cada Mac. Se o serviço escolhido for desinstalado, o app **não troca sozinho** de serviço: avisa e grava só localmente até você escolher outro.
 
-### Onde o arquivo fica
+### Favoritos: entre navegadores deste Mac
+
+1. Abra a aba **Favoritos** e marque pelo menos dois perfis.
+2. Libere **Acesso Total ao Disco** se o app mostrar o aviso. Para Chrome/Canary receberem alterações, siga **Conectar Chrome/Canary…**.
+3. Escolha **Juntar favoritos** ou **Escolher uma origem**. Na segunda opção, selecione o perfil que contém a coleção inicial desejada.
+4. Clique em **Visualizar primeira sincronização**, confira a prévia e aplique.
+5. A sincronização automática passa a funcionar ao iniciar o app e a cada **60 minutos**. Use **Sincronizar agora** para antecipar ou **Pausar** para suspender os ciclos automáticos.
+
+O Safari pode permanecer aberto; Chrome e Canary usam a conexão local do app para receber alterações abertos. O Firefox precisa estar completamente fechado para receber alterações. Os favoritos não usam o serviço de nuvem escolhido na aba Finder.
+
+### Onde o arquivo do Finder fica
 
 | Serviço | Pasta |
 |---|---|
@@ -131,8 +158,10 @@ automática para revisão.
 ```
 iMackPeek/
 ├── App/                  # @main (MenuBarExtra), AppDelegate, AppModel, WindowManager, Info.plist
-├── Core/                 # Nuvem, receita/captura/aplicação das prefs, AppleScript do Finder, Dock, login
-├── UI/                   # Janela principal (abas) e aba Finder, componentes
+├── Core/                 # Finder, nuvem, Dock, login e motor/adaptadores de favoritos
+├── UI/                   # Janela principal, abas Finder/Favoritos e componentes
+├── Extensions/Chromium/   # Conexão de favoritos para Chrome e Canary
+├── BridgeHelper/         # Host Native Messaging da conexão local
 ├── Utilities/            # Shell (Process), logger
 └── Resources/            # Assets (ícone)
 ```
@@ -200,11 +229,11 @@ swift scripts/generate_icon.swift Resources/Assets.xcassets/AppIcon.appiconset/ 
 - **App Sandbox**: desligado. Necessário para aplicar preferências de outros domínios, rodar `killall`/`osascript` via `Process` e acionar o Finder por System Events.
 - **Sem servidor próprio**: o arquivo vai só para a pasta local do serviço de nuvem que você escolheu; quem sincroniza é o cliente do próprio serviço.
 - **Configurações locais protegidas**: *Excluir sincronização* remove só o arquivo salvo na nuvem.
-- **Assinatura**: ad-hoc por padrão. Pra distribuição sem fricção de Gatekeeper, precisaria de Developer ID + notarização da Apple.
+- **Assinatura**: ad-hoc por padrão. Pra distribuição sem fricção de Gatekeeper, precisaria de Developer ID + notarização da Apple. Uma atualização pode exigir liberar novamente o **Acesso Total ao Disco**; o app orienta esse processo.
 
 ## 🚫 Limitações conhecidas
 
-- **Favoritos da barra lateral** ainda não são sincronizados (o macOS recente mudou onde guarda isso).
+- **Favoritos da barra lateral do Finder** ainda não são sincronizados (o macOS recente mudou onde guarda isso).
 - **Barras via menu do Finder:** o acionamento das barras de caminho, lateral e abas procura o menu **Visualizar** — pensado para o macOS em português.
 - **OneDrive** foi implementado pelos caminhos padrão do cliente, mas ainda não foi testado numa máquina real.
 - **Arquivo só na nuvem:** se o Google Drive/OneDrive estiver em modo *streaming* e o arquivo ainda não tiver sido baixado, o *Aplicar* pode demorar enquanto o cliente o baixa.
@@ -216,7 +245,7 @@ swift scripts/generate_icon.swift Resources/Assets.xcassets/AppIcon.appiconset/ 
 - [x] Informativo "O que é sincronizado?" e excluir sincronização
 - [x] Escolha do serviço de nuvem (iCloud Drive, Google Drive, OneDrive)
 - [x] Aba Favoritos: perfis, junção/origem, raízes diretas e sincronização local
-- [ ] Favoritos da barra lateral
+- [ ] Favoritos da barra lateral do Finder
 - [ ] Novas abas de sincronização (Dock, teclado, trackpad…)
 - [ ] Developer ID + notarização (distribuir sem aviso do Gatekeeper)
 - [ ] Localização em inglês
