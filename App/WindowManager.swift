@@ -24,11 +24,14 @@ final class WindowManager: NSObject, NSWindowDelegate {
             let hosting = NSHostingController(
                 rootView: MainWindowView().environmentObject(AppModel.shared)
             )
+            // Let changing profile counts and messages raise the minimum size
+            // instead of clipping the non-scrolling Favorites layout.
+            hosting.sizingOptions = [.minSize]
             let win = NSWindow(contentViewController: hosting)
             win.title = "iMackPeek"
             win.styleMask = [.titled, .closable, .miniaturizable, .resizable]
-            win.minSize = NSSize(width: 760, height: 520)
-            win.setContentSize(NSSize(width: 860, height: 580))
+            win.contentMinSize = NSSize(width: 860, height: 662)
+            win.setContentSize(NSSize(width: 860, height: 700))
             win.isReleasedWhenClosed = false
             win.isRestorable = false
             win.center()
