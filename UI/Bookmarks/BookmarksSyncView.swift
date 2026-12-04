@@ -252,6 +252,13 @@ struct BookmarksSyncView: View {
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
 
+            if model.hasSession && model.isEnabled {
+                Text("Ao iniciar o iMackPeek e a cada 60 minutos. Use Sincronizar agora para antecipar.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             if !model.lastSyncDescription.isEmpty {
                 Text(model.lastSyncDescription)
                     .font(.caption)
