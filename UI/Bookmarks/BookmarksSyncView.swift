@@ -20,9 +20,6 @@ struct BookmarksSyncView: View {
                 header
                 if model.needsFullDiskAccess { accessCard }
                 profilesSection
-                if !model.hasSession {
-                    initialSyncSection
-                }
                 automaticSyncSection
                 if let message = model.errorMessage {
                     Label(message, systemImage: "exclamationmark.triangle")
@@ -44,6 +41,18 @@ struct BookmarksSyncView: View {
             }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
+        .scrollIndicators(.visible)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !model.hasSession {
+                VStack(spacing: 0) {
+                    Divider()
+                    initialSyncSection
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 12)
+                }
+                .background(.bar)
+            }
         }
         .sheet(item: Binding(
             get: { model.preview },
