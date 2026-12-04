@@ -18,6 +18,7 @@ struct BookmarksSyncView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 header
+                if model.needsFullDiskAccess { accessCard }
                 profilesSection
                 if !model.hasSession {
                     initialSyncSection
@@ -65,6 +66,35 @@ struct BookmarksSyncView: View {
             .padding(24)
             .frame(width: 570)
         }
+        .sheet(isPresented: $model.showingAccessHelp) {
+            FullDiskAccessHelpView(model: model)
+        }
+        .task { model.presentAccessHelpIfNeeded() }
+        .onChange(of: model.needsAccessForSelection) { _ in
+            if !showingConnectionHelp { model.presentAccessHelpIfNeeded() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            model.refreshProfiles()
+            if !showingConnectionHelp { model.presentAccessHelpIfNeeded() }
+        }
+    }
+
+    private var accessCard: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "lock.shield").font(.title2).foregroundStyle(.orange)
+            VStack(alignment: .leading, spacing: 5) {
+                Text("Permissão necessária para acessar os favoritos").font(.headline)
+                Text("O macOS protege os dados dos navegadores. Libere o iMackPeek em Acesso Total ao Disco para continuar.")
+                    .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            Button("Autorizar acesso…") { model.showAccessHelp() }
+                .buttonStyle(.borderedProminent)
+                .fixedSize()
+        }
+        .padding(14)
+        .background(Color.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 12))
     }
 
     private var header: some View {

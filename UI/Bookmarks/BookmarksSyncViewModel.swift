@@ -19,6 +19,16 @@ final class BookmarksSyncViewModel: ObservableObject {
     @Published private(set) var profileStatuses: [String: String] = [:]
     @Published private(set) var preview: BookmarkSyncPreview?
     @Published var errorMessage: String?
+    @Published var showingAccessHelp = false
+    @Published private(set) var accessVerificationMessage: String?
+
+    var needsFullDiskAccess: Bool {
+        profiles.contains { $0.accessIssue == .permissionDenied }
+    }
+
+    var needsAccessForSelection: Bool {
+        BookmarkPermissions.needsGuidance(profiles: profiles, selectedIDs: selectedProfileIDs)
+    }
 
     private let coordinator: BookmarkCoordinator
     private let storageDirectory: URL
@@ -27,6 +37,7 @@ final class BookmarksSyncViewModel: ObservableObject {
     private var started = false
     private var timer: Task<Void, Never>?
     private var selectionSave: Task<Void, Never>?
+    private var didPresentAccessHelp = false
 
     init(storageDirectory: URL? = nil, discoveryHome: URL = FileManager.default.homeDirectoryForCurrentUser) {
         self.discoveryHome = discoveryHome
@@ -52,15 +63,18 @@ final class BookmarksSyncViewModel: ObservableObject {
             isEnabled = saved.settings.enabled && hasSession
             if let last = saved.lastSync { lastSyncDescription = Self.dateDescription(last) }
         } catch { present(error) }
+        let hadSavedSelection = !selectedProfileIDs.isEmpty
         profiles = BrowserProfileDiscovery.discover(home: discoveryHome)
+        let selectionChanged = resolveUnavailableSelection()
         do { try registerConnections() } catch { present(error) }
-        if selectedProfileIDs.isEmpty && !hasSession {
+        if selectedProfileIDs.isEmpty && !hasSession && !hadSavedSelection {
             selectedProfileIDs = Set(profiles.filter { $0.browser == .safari || $0.browser == .chrome }.prefix(2).map(\.id))
         }
         if sourceProfileID.isEmpty {
             sourceProfileID = profiles.first { $0.browser == .chrome && selectedProfileIDs.contains($0.id) }?.id ?? ""
         }
         restoring = false
+        if selectionChanged { persistSelection() }
         updateIdleStatus()
         timer = Task { [weak self] in
             while !Task.isCancelled {
@@ -74,15 +88,59 @@ final class BookmarksSyncViewModel: ObservableObject {
 
     func refreshProfiles() {
         guard !isBusy else { return }
-        let oldPlaceholders = Set(profiles.filter { $0.id.contains(":unavailable:") }.map(\.id))
         profiles = BrowserProfileDiscovery.discover(home: discoveryHome)
-        let currentIDs = Set(profiles.map(\.id))
-        let resolved = oldPlaceholders.subtracting(currentIDs).intersection(selectedProfileIDs)
-        if !resolved.isEmpty {
-            selectedProfileIDs.subtract(resolved)
-            persistSelection()
-        }
+        if resolveUnavailableSelection() { persistSelection() }
         if profiles.allSatisfy({ $0.discoveryIssue == nil }) { errorMessage = nil }
+        if !needsAccessForSelection && !selectedProfileIDs.isEmpty {
+            showingAccessHelp = false
+            accessVerificationMessage = nil
+        }
+    }
+
+    @discardableResult
+    private func resolveUnavailableSelection() -> Bool {
+        let resolved = BookmarkPermissions.resolveSelection(profiles: profiles, selectedIDs: selectedProfileIDs,
+                                                            sourceID: sourceProfileID)
+        guard resolved.selectedIDs != selectedProfileIDs || resolved.sourceID != sourceProfileID else { return false }
+        let wasRestoring = restoring
+        restoring = true
+        selectedProfileIDs = resolved.selectedIDs
+        sourceProfileID = resolved.sourceID
+        restoring = wasRestoring
+        return true
+    }
+
+    func presentAccessHelpIfNeeded() {
+        guard needsAccessForSelection, !didPresentAccessHelp, !isBusy, preview == nil else { return }
+        didPresentAccessHelp = true
+        accessVerificationMessage = nil
+        showingAccessHelp = true
+    }
+
+    func showAccessHelp() {
+        didPresentAccessHelp = true
+        accessVerificationMessage = nil
+        showingAccessHelp = true
+    }
+
+    func openFullDiskAccessSettings() {
+        if !NSWorkspace.shared.open(BookmarkPermissions.settingsURL) {
+            accessVerificationMessage = "Não foi possível abrir os Ajustes. Acesse Ajustes do Sistema → Privacidade e Segurança → Acesso Total ao Disco."
+        }
+    }
+
+    func revealCurrentApplication() {
+        NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+    }
+
+    func verifyAccess() {
+        refreshProfiles()
+        if needsAccessForSelection || (selectedProfileIDs.isEmpty && needsFullDiskAccess) {
+            accessVerificationMessage = "O acesso aos favoritos ainda está bloqueado. Ative o iMackPeek nos Ajustes e, se o macOS pedir, encerre e reabra o aplicativo."
+        } else {
+            accessVerificationMessage = nil
+            showingAccessHelp = false
+        }
     }
 
     func setSelected(_ id: String, selected: Bool) {
