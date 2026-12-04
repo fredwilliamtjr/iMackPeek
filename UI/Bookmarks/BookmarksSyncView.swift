@@ -15,45 +15,33 @@ struct BookmarksSyncView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                header
-                if model.needsFullDiskAccess { accessCard }
-                profilesSection
-                automaticSyncSection
-                if let message = model.errorMessage {
-                    Label(message, systemImage: "exclamationmark.triangle")
-                        .font(.callout)
-                        .foregroundStyle(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
-                }
-                HStack(alignment: .top, spacing: 12) {
-                    Text("Cópias locais dos favoritos são guardadas antes de aplicar alterações.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 8)
-                    Button("Abrir backups") { model.revealBackups() }
-                        .controlSize(.small)
-                        .fixedSize()
-                }
+        VStack(alignment: .leading, spacing: 18) {
+            header
+            if model.needsFullDiskAccess { accessCard }
+            profilesSection
+            if !model.hasSession { initialSyncSection }
+            automaticSyncSection
+            if let message = model.errorMessage {
+                Label(message, systemImage: "exclamationmark.triangle")
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
             }
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-        }
-        .scrollIndicators(.visible)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if !model.hasSession {
-                VStack(spacing: 0) {
-                    Divider()
-                    initialSyncSection
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 12)
-                }
-                .background(.bar)
+            HStack(alignment: .top, spacing: 12) {
+                Text("Cópias locais dos favoritos são guardadas antes de aplicar alterações.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Button("Abrir backups") { model.revealBackups() }
+                    .controlSize(.small)
+                    .fixedSize()
             }
         }
+        .padding(20)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .sheet(item: Binding(
             get: { model.preview },
             set: { if $0 == nil { model.cancelPreview() } }

@@ -36,7 +36,6 @@ struct FinderSyncView: View {
                 ) { Task { await model.apply() } }
             }
 
-            Spacer()
             footnote
         }
         .padding(20)
@@ -157,7 +156,7 @@ struct FinderSyncView: View {
                 .disabled(!model.storageReady || model.isRunning)
         }
         .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 140, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 140, maxHeight: .infinity, alignment: .topLeading)
         .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 12))
     }
 
