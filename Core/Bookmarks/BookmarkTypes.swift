@@ -22,6 +22,10 @@ enum BrowserKind: String, Codable, CaseIterable {
     }
 }
 
+enum BrowserAccessIssue: String, Codable {
+    case permissionDenied
+}
+
 struct BrowserProfile: Codable, Hashable, Identifiable {
     let id: String
     let browser: BrowserKind
@@ -29,10 +33,13 @@ struct BrowserProfile: Codable, Hashable, Identifiable {
     let directory: URL
     /// Discovery failures are shown as unavailable candidates, never empty trees.
     let discoveryIssue: String?
+    let accessIssue: BrowserAccessIssue?
 
-    init(id: String, browser: BrowserKind, name: String, directory: URL, discoveryIssue: String? = nil) {
+    init(id: String, browser: BrowserKind, name: String, directory: URL, discoveryIssue: String? = nil,
+         accessIssue: BrowserAccessIssue? = nil) {
         self.id = id; self.browser = browser; self.name = name; self.directory = directory
         self.discoveryIssue = discoveryIssue
+        self.accessIssue = accessIssue
     }
 
     var displayName: String { browser == .safari ? browser.name : "\(browser.name) — \(name)" }

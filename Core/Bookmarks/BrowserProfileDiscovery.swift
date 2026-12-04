@@ -49,13 +49,14 @@ enum BrowserProfileDiscovery {
             let exists: Bool
             do { exists = try reader.fileExists(directory) }
             catch {
-                result.append(unavailable(browser, root: directory, issue: issue(browser, error: error)))
+                result.append(unavailable(browser, root: directory, error: error))
                 continue
             }
             guard exists || installed || installationError != nil else { continue }
             guard exists else {
                 let message = installationError.map { issue(browser, error: $0) } ?? missing(browser)
-                result.append(unavailable(browser, root: directory, issue: message))
+                result.append(unavailable(browser, root: directory, issue: message,
+                                          accessIssue: installationError.flatMap(accessKind)))
                 continue
             }
             switch browser {
@@ -67,7 +68,7 @@ enum BrowserProfileDiscovery {
                     }
                     try reader.checkReadable(source)
                     result.append(profile(browser, name: "Padrão", directory: directory))
-                } catch { result.append(unavailable(browser, root: directory, issue: issue(browser, error: error))) }
+                } catch { result.append(unavailable(browser, root: directory, error: error)) }
             case .chrome, .canary:
                 result += chromium(browser, root: directory, reader: reader)
             case .firefox:
@@ -80,6 +81,7 @@ enum BrowserProfileDiscovery {
     private static func chromium(_ browser: BrowserKind, root: URL, reader: Reader) -> [BrowserProfile] {
         var info: [String: [String: Any]] = [:]
         var configurationIssue: String?
+        var configurationAccessIssue: BrowserAccessIssue?
         do {
             let bytes = try reader.readData(root.appendingPathComponent("Local State"))
             guard let state = try JSONSerialization.jsonObject(with: bytes) as? [String: Any] else {
@@ -89,16 +91,21 @@ enum BrowserProfileDiscovery {
         } catch {
             // Local State is optional for profiles with bookmark files. A missing
             // display-name cache is harmless; denial or corrupt JSON is visible.
-            if !BookmarkFileIO.isMissing(error) { configurationIssue = issue(browser, error: error, file: "Local State") }
+            if !BookmarkFileIO.isMissing(error) {
+                configurationIssue = issue(browser, error: error, file: "Local State")
+                configurationAccessIssue = accessKind(error)
+            }
         }
         let children: [URL]
         do { children = try reader.contentsOfDirectory(root) }
-        catch { return [unavailable(browser, root: root, issue: issue(browser, error: error))] }
+        catch { return [unavailable(browser, root: root, error: error)] }
         var profiles: [BrowserProfile] = []
         var inaccessibleCandidate: String?
+        var inaccessibleKind: BrowserAccessIssue?
         for child in children.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
             var hasSource = false
             var accessIssue: String?
+            var permissionKind: BrowserAccessIssue?
             for file in ["Bookmarks", "AccountBookmarks"] {
                 let source = child.appendingPathComponent(file)
                 do {
@@ -106,16 +113,21 @@ enum BrowserProfileDiscovery {
                         hasSource = true
                         try reader.checkReadable(source)
                     }
-                } catch { accessIssue = issue(browser, error: error, file: file) }
+                } catch {
+                    accessIssue = issue(browser, error: error, file: file)
+                    permissionKind = accessKind(error)
+                }
             }
             let known = info[child.lastPathComponent] != nil || child.lastPathComponent == "Default" || child.lastPathComponent.hasPrefix("Profile ")
             if hasSource || (known && accessIssue != nil) {
                 profiles.append(profile(browser, name: info[child.lastPathComponent]?["name"] as? String ?? child.lastPathComponent,
-                                        directory: child, discoveryIssue: accessIssue ?? configurationIssue))
-            } else if let accessIssue { inaccessibleCandidate = accessIssue }
+                                        directory: child, discoveryIssue: accessIssue ?? configurationIssue,
+                                        accessIssue: permissionKind ?? configurationAccessIssue))
+            } else if let accessIssue { inaccessibleCandidate = accessIssue; inaccessibleKind = permissionKind }
         }
         if profiles.isEmpty {
-            profiles.append(unavailable(browser, root: root, issue: configurationIssue ?? inaccessibleCandidate ?? missing(browser)))
+            profiles.append(unavailable(browser, root: root, issue: configurationIssue ?? inaccessibleCandidate ?? missing(browser),
+                                        accessIssue: configurationAccessIssue ?? inaccessibleKind))
         }
         return profiles
     }
@@ -129,7 +141,7 @@ enum BrowserProfileDiscovery {
                 throw BookmarkAccessError.invalidData("O arquivo profiles.ini não contém uma configuração UTF-8 válida.")
             }
             ini = text
-        } catch { return [unavailable(browser, root: root, issue: issue(browser, error: error, file: "profiles.ini"))] }
+        } catch { return [unavailable(browser, root: root, error: error, file: "profiles.ini")] }
         var profiles: [BrowserProfile] = []
         var fields: [String: String] = [:]
         var section = ""
@@ -137,12 +149,14 @@ enum BrowserProfileDiscovery {
             guard section.hasPrefix("Profile"), let path = fields["Path"], !path.isEmpty else { return }
             let directory = fields["IsRelative"] == "0" ? URL(fileURLWithPath: path) : root.appendingPathComponent(path)
             var problem: String?
+            var permissionKind: BrowserAccessIssue?
             do {
                 let source = directory.appendingPathComponent("places.sqlite")
                 if try reader.fileExists(source) { try reader.checkReadable(source) }
                 else { problem = missing(browser) }
-            } catch { problem = issue(browser, error: error, file: "places.sqlite") }
-            profiles.append(profile(browser, name: fields["Name"] ?? directory.lastPathComponent, directory: directory, discoveryIssue: problem))
+            } catch { problem = issue(browser, error: error, file: "places.sqlite"); permissionKind = accessKind(error) }
+            profiles.append(profile(browser, name: fields["Name"] ?? directory.lastPathComponent, directory: directory,
+                                    discoveryIssue: problem, accessIssue: permissionKind))
         }
         for raw in ini.components(separatedBy: .newlines) {
             let line = raw.trimmingCharacters(in: .whitespaces)
@@ -167,13 +181,20 @@ enum BrowserProfileDiscovery {
     private static func missing(_ browser: BrowserKind) -> String {
         "Os dados de favoritos do \(browser.name) não foram encontrados. Abra o navegador para criar ou conferir seus perfis e atualize a lista."
     }
-    private static func unavailable(_ browser: BrowserKind, root: URL, issue: String) -> BrowserProfile {
-        BrowserProfile(id: browser.rawValue + ":unavailable:" + root.standardizedFileURL.path,
-                       browser: browser, name: "Perfis indisponíveis", directory: root, discoveryIssue: issue)
+    private static func accessKind(_ error: Error) -> BrowserAccessIssue? {
+        BookmarkFileIO.isPermissionDenied(error) ? .permissionDenied : nil
     }
-    private static func profile(_ browser: BrowserKind, name: String, directory: URL, discoveryIssue: String? = nil) -> BrowserProfile {
+    private static func unavailable(_ browser: BrowserKind, root: URL, error: Error, file: String? = nil) -> BrowserProfile {
+        unavailable(browser, root: root, issue: issue(browser, error: error, file: file), accessIssue: accessKind(error))
+    }
+    private static func unavailable(_ browser: BrowserKind, root: URL, issue: String, accessIssue: BrowserAccessIssue? = nil) -> BrowserProfile {
+        BrowserProfile(id: browser.rawValue + ":unavailable:" + root.standardizedFileURL.path,
+                       browser: browser, name: "Perfis indisponíveis", directory: root, discoveryIssue: issue, accessIssue: accessIssue)
+    }
+    private static func profile(_ browser: BrowserKind, name: String, directory: URL, discoveryIssue: String? = nil,
+                                accessIssue: BrowserAccessIssue? = nil) -> BrowserProfile {
         BrowserProfile(id: browser.rawValue + ":" + directory.standardizedFileURL.path,
-                       browser: browser, name: name, directory: directory, discoveryIssue: discoveryIssue)
+                       browser: browser, name: name, directory: directory, discoveryIssue: discoveryIssue, accessIssue: accessIssue)
     }
 }
 

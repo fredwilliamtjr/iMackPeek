@@ -72,6 +72,10 @@ iguais na mesma pasta; escolher origem preserva inclusive duplicatas existentes.
 - **Safari:** pode permanecer aberto. É necessário conceder **Acesso Total ao
   Disco ao iMackPeek** para acessar os favoritos. A integração usa o formato
   interno do Safari, não uma API pública estável.
+  Quando o acesso estiver bloqueado, a aba apresenta **Autorizar acesso…**,
+  com instruções e **Abrir Ajustes** diretamente em Acesso Total ao Disco.
+  Ao voltar, o app verifica novamente os perfis; **Verificar acesso** também
+  permite conferir a liberação sem iniciar uma sincronização.
 - **Chrome e Canary:** para receber alterações, use **Conectar Chrome/Canary**
   na aba Favoritos e carregue a extensão local incluída no app. Ela usa a API
   de favoritos do navegador, preservando o funcionamento do Google Sync.
