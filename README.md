@@ -59,9 +59,11 @@ iMackPeek é um app de barra de menus que lê **só as chaves portáveis** das p
 
 Selecione pelo menos dois perfis. Na primeira sincronização, escolha **Juntar
 favoritos** ou **Escolher uma origem**, revise a prévia e aplique. A partir daí,
-o app acompanha inclusões, edições, movimentos, ordem e exclusões enquanto
-permanece aberto na barra de menus. **Pausar**, **Sincronizar agora** e
-**Reconfigurar** ficam disponíveis na própria aba.
+o app sincroniza inclusões, edições, movimentos, ordem e exclusões ao iniciar
+e a cada **60 minutos**, enquanto permanece aberto na barra de menus e a
+sincronização automática está ativada. **Sincronizar agora** antecipa uma
+sincronização sem esperar o intervalo. **Pausar** e **Reconfigurar** também
+ficam disponíveis na própria aba.
 
 **Raiz com raiz:** a barra do Chrome/Canary, os Preferidos do Safari e a barra
 do Firefox correspondem diretamente. Os demais favoritos ficam nas raízes

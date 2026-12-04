@@ -76,14 +76,14 @@ final class BookmarksSyncViewModel: ObservableObject {
         restoring = false
         if selectionChanged { persistSelection() }
         updateIdleStatus()
+        if isEnabled { await syncNow() }
         timer = Task { [weak self] in
             while !Task.isCancelled {
-                do { try await Task.sleep(nanoseconds: 5_000_000_000) } catch { break }
+                do { try await Task.sleep(nanoseconds: 3_600_000_000_000) } catch { break }
                 guard let self else { break }
                 if self.isEnabled && !self.isBusy && self.preview == nil { await self.syncNow() }
             }
         }
-        if isEnabled { await syncNow() }
     }
 
     func refreshProfiles() {
@@ -281,15 +281,17 @@ final class BookmarksSyncViewModel: ObservableObject {
         profileStatuses = result.statuses
         lastSyncDescription = Self.dateDescription(result.completedAt)
         if result.hasPending {
-            statusText = "Há alterações pendentes. O app continuará tentando nos perfis disponíveis."
+            statusText = isEnabled
+                ? "Há alterações pendentes. O app tentará novamente no próximo ciclo de 60 minutos ou ao clicar em Sincronizar agora."
+                : "Há alterações pendentes. A sincronização automática está pausada; use Sincronizar agora para tentar novamente."
         } else {
-            statusText = isEnabled ? "Os perfis selecionados estão sincronizados. O app acompanha novas alterações enquanto estiver aberto na barra de menus." : "Sincronização manual concluída. A sincronização automática está pausada."
+            statusText = isEnabled ? "Os perfis selecionados estão sincronizados. A próxima verificação automática será no ciclo de 60 minutos." : "Sincronização manual concluída. A sincronização automática está pausada."
         }
     }
 
     private func updateIdleStatus() {
         statusText = !hasSession ? "Selecione os perfis e prepare a primeira sincronização."
-            : isEnabled ? "Acompanhando alterações nos perfis selecionados."
+            : isEnabled ? "Sincronização ao iniciar o iMackPeek e a cada 60 minutos."
             : "A sincronização automática está pausada. Você pode sincronizar manualmente."
     }
 
